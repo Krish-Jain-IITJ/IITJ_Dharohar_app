@@ -1,5 +1,7 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
+import Constants from "expo-constants";
 import type { MainUpdate } from "./mainUpdates";
 
 // First notification after this many seconds, then one every GAP_MINUTES.
@@ -15,12 +17,37 @@ Notifications.setNotificationHandler({
   }),
 });
 
+export async function registerPushToken(): Promise<string | null> {
+  try {
+    if (Platform.OS === "web") return null;
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("updates", {
+        name: "Campus updates",
+        importance: AndroidImportance.DEFAULT,
+      });
+    }
+    let permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted) permission = await Notifications.requestPermissionsAsync();
+    if (!permission.granted) return null;
+
+    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+    if (typeof projectId !== "string" || !projectId) {
+      console.warn("Push registration needs the Expo EAS project ID.");
+      return null;
+    }
+    return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  } catch (error) {
+    console.warn("Remote push registration is unavailable in this build.", error);
+    return null;
+  }
+}
+
 export async function scheduleUpdateNotifications(updates: MainUpdate[]) {
   try {
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("updates", {
         name: "Campus updates",
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: AndroidImportance.DEFAULT,
       });
     }
     let perm = await Notifications.getPermissionsAsync();

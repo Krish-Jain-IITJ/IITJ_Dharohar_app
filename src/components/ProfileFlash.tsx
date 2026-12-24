@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useSession } from "../auth/session";
 import { C, FcPanel, FcShell } from "./fc";
 
-export default function ProfileFlash({ onClose, firstTime = false }: { onClose: () => void; firstTime?: boolean }) {
+export default function ProfileFlash({ onClose, firstTime = false, onChooseClubs }: { onClose: () => void; firstTime?: boolean; onChooseClubs?: () => void }) {
   const { me, saveProfile, redeemPasskey, setPhoto, signOut, photoSource } = useSession();
   const [name, setName] = useState(me?.name || "");
   const [des, setDes] = useState(me?.designation || "");
@@ -35,7 +35,7 @@ export default function ProfileFlash({ onClose, firstTime = false }: { onClose: 
       <FcPanel auto>
         <View style={s.top}>
           <Image source={photoSource()} style={s.avatar} />
-          <Text style={s.role}>{admin ? "CLUB ADMIN" : "STUDENT"}</Text>
+          <Text style={s.role}>{admin ? (me.admin_of.length ? "CLUB ADMIN" : "GLOBAL ADMIN") : "STUDENT"}</Text>
           <Text style={s.email}>{me.email}</Text>
           <View style={s.row}>
             <Pressable style={s.btn} onPress={pick} disabled={busy}><Text style={s.btnText}>Change photo</Text></Pressable>
@@ -46,6 +46,12 @@ export default function ProfileFlash({ onClose, firstTime = false }: { onClose: 
         <Text style={s.label}>YOUR NAME</Text>
         <TextInput value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor="#9bb6d3" style={s.input} maxLength={60} />
 
+        {me.role === "user" && onChooseClubs ? (
+          <Pressable style={[s.btn, s.chooseClubs]} onPress={onChooseClubs}>
+            <Text style={s.btnText}>Choose clubs shown on home</Text>
+          </Pressable>
+        ) : null}
+
         {admin ? (
           <>
             <Text style={s.label}>YOUR DESIGNATION</Text>
@@ -54,23 +60,21 @@ export default function ProfileFlash({ onClose, firstTime = false }: { onClose: 
           </>
         ) : null}
 
-        {!admin ? (
-          me.is_editor ? (
-            <Text style={s.hint}>Editor access is on: you can add and edit events for every club.</Text>
-          ) : (
-            <>
-              <Text style={s.label}>EDITOR PASSKEY</Text>
-              <View style={s.keyRow}>
-                <TextInput value={key} onChangeText={setKey} placeholder="Enter passkey" placeholderTextColor="#9bb6d3" style={[s.input, { flex: 1 }]} autoCapitalize="none" autoCorrect={false} secureTextEntry />
-                <Pressable style={s.btn} disabled={busy || !key} onPress={() => run(async () => { await redeemPasskey(key); setKey(""); }, "Editor access unlocked")}>
-                  <Text style={s.btnText}>Unlock</Text>
-                </Pressable>
-              </View>
-            </>
-          )
-        ) : null}
+        {me.is_editor ? (
+          <Text style={s.hint}>Global admin access is on across all clubs.</Text>
+        ) : (
+          <>
+            <Text style={s.label}>GLOBAL ADMIN PASSKEY</Text>
+            <View style={s.keyRow}>
+              <TextInput value={key} onChangeText={setKey} placeholder="Enter passkey" placeholderTextColor="#9bb6d3" style={[s.input, { flex: 1 }]} autoCapitalize="none" autoCorrect={false} secureTextEntry />
+              <Pressable style={s.btn} disabled={busy || !key} onPress={() => run(async () => { await redeemPasskey(key); setKey(""); }, "Global admin access unlocked")}>
+                <Text style={s.btnText}>Unlock</Text>
+              </Pressable>
+            </View>
+          </>
+        )}
 
-        {msg ? <Text style={[s.msg, msg !== "Saved" && msg !== "Editor access unlocked" && { color: "#ffb4b4" }]}>{msg}</Text> : null}
+        {msg ? <Text style={[s.msg, msg !== "Saved" && msg !== "Global admin access unlocked" && { color: "#ffb4b4" }]}>{msg}</Text> : null}
         <Pressable style={[s.save, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}><Text style={s.saveText}>Save</Text></Pressable>
       </FcPanel>
 
@@ -89,6 +93,7 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, marginTop: 4 },
   btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: "#4cc2ff" },
   btnGhost: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.12)" },
+  chooseClubs: { alignSelf: "flex-start", marginTop: 10 },
   btnText: { color: "#04152a", fontWeight: "700", fontSize: 13 },
   label: { color: C.tag, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginTop: 8, marginBottom: 4 },
   input: { backgroundColor: "rgba(2,14,34,0.7)", borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: "#fff", fontSize: 15 },

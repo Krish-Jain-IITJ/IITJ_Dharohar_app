@@ -17,16 +17,14 @@ export default function TicketDetail({ slug, id, onBack }: { slug: string; id: n
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const d = await api(`/clubs/${slug}/tickets/${id}/`);
+  const load = useCallback(() =>
+    api(`/clubs/${slug}/tickets/${id}/`).then((d) => {
       setT(d.ticket);
       setAdmin(d.is_admin);
       setErr("");
-    } catch (e: any) {
+    }).catch((e: any) => {
       setErr(e?.message || "Could not load");
-    }
-  }, [api, slug, id]);
+    }), [api, slug, id]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { api(`/clubs/${slug}/admins/`).then(setAdmins).catch(() => {}); }, [api, slug]);

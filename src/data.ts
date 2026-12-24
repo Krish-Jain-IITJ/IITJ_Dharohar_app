@@ -1,7 +1,7 @@
 import { Image } from "react-native";
 
 export type Club = {
-  slug: string; title: string; color: string;
+  slug: string; title: string; color: string; website?: string;
   banner: any; logo?: any; contain?: boolean; bannerPos?: "top" | "center" | "bottom";
 };
 

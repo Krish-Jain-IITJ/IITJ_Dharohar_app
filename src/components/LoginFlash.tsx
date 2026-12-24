@@ -13,6 +13,7 @@ export default function LoginFlash() {
   const { signInDev, signInGoogle } = useSession();
   const [as, setAs] = useState<"user" | "admin">("user");
   const [email, setEmail] = useState("");
+  const [passkey, setPasskey] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -25,7 +26,8 @@ export default function LoginFlash() {
   const google = () => run(async () => {
     const t = await getGoogleIdToken();
     if (!t) throw new Error("Google sign-in needs the development build of the app (see the README). Use the test sign-in below for now.");
-    await signInGoogle(t, as);
+    await signInGoogle(t, as, passkey);
+    setPasskey("");
   });
 
   return (
@@ -46,7 +48,12 @@ export default function LoginFlash() {
                     </Pressable>
                   ))}
                 </View>
-                {as === "admin" ? <Text style={s.hint}>Club admins are added by the Dharohar team. If you are not on the list yet, you will be told.</Text> : null}
+                {as === "admin" ? (
+                  <>
+                    <Text style={s.hint}>Enter the global admin passkey to unlock admin access across all clubs.</Text>
+                    <TextInput value={passkey} onChangeText={setPasskey} placeholder="Global admin passkey" placeholderTextColor="#7a5a1a" autoCapitalize="none" autoCorrect={false} secureTextEntry style={s.input} />
+                  </>
+                ) : null}
 
                 <Pressable style={[s.google, busy && { opacity: 0.6 }]} onPress={google} disabled={busy}>
                   <Text style={s.googleG}>G</Text>
@@ -58,7 +65,7 @@ export default function LoginFlash() {
                   <View style={s.dev}>
                     <Text style={s.devHead}>TEST SIGN-IN (development only)</Text>
                     <TextInput value={email} onChangeText={setEmail} placeholder="you@iitj.ac.in" placeholderTextColor="#7a5a1a" autoCapitalize="none" keyboardType="email-address" style={s.input} />
-                    <Pressable style={[s.go, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => run(() => signInDev(email, as))}>
+                    <Pressable style={[s.go, busy && { opacity: 0.6 }]} disabled={busy} onPress={() => run(async () => { await signInDev(email, as, passkey); setPasskey(""); })}>
                       <Text style={s.goText}>Sign in</Text>
                     </Pressable>
                   </View>

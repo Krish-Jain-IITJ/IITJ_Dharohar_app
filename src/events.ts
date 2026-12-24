@@ -1,7 +1,8 @@
 import { fetchJson } from "./cache";
 import { API_BASE } from "./config";
+import type { AdminAuthor } from "./components/AdminByline";
 
-export type Ev = { id: number; title: string; description: string; starts_at: string; venue: string; map_url: string };
+export type Ev = { id: number; title: string; description: string; starts_at: string; created_at?: string; updated_at?: string; venue: string; map_url: string; author?: AdminAuthor };
 
 // Editors pass includePast so an event they just saved never seems to vanish; everyone else sees what is still ahead.
 export async function clubEvents(slug: string, includePast = false): Promise<Ev[]> {

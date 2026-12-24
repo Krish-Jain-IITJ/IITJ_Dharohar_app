@@ -19,18 +19,16 @@ export default function FeedbackPanel({ slug }: { slug: string }) {
   const [filter, setFilter] = useState("");
   const [err, setErr] = useState("");
 
-  const load = useCallback(async () => {
-    try {
-      const d = await api(`/clubs/${slug}/tickets/${filter ? `?status=${filter}` : ""}`);
+  const load = useCallback(() =>
+    api(`/clubs/${slug}/tickets/${filter ? `?status=${filter}` : ""}`).then(async (d) => {
       setRows(d.results);
       setAdmin(d.is_admin);
       setErr("");
       if (d.is_admin) setStats(await api(`/clubs/${slug}/tickets/stats/`));
-    } catch (e: any) {
+    }).catch((e: any) => {
       setErr(e?.message || "Could not load tickets");
       setRows([]);
-    }
-  }, [api, slug, filter]);
+    }), [api, slug, filter]);
 
   useEffect(() => { if (view === "list") load(); }, [view, load]);
 
@@ -40,7 +38,7 @@ export default function FeedbackPanel({ slug }: { slug: string }) {
   return (
     <View style={{ gap: 10 }}>
       <View style={s.top}>
-        <Text style={s.head}>{admin ? "ALL FEEDBACK" : "MY FEEDBACK"}</Text>
+        <Text style={s.head}>{admin ? "ALL GRIEVANCES" : "MY GRIEVANCES"}</Text>
         <Pressable style={s.new} onPress={() => setView("new")}><Text style={s.newText}>＋ New ticket</Text></Pressable>
       </View>
 
@@ -64,7 +62,7 @@ export default function FeedbackPanel({ slug }: { slug: string }) {
       {err ? <Text style={s.err}>{err}</Text> : null}
       {rows === null ? <Text style={s.note}>Loading…</Text> : null}
       {rows && !rows.length && !err ? (
-        <Text style={s.note}>{admin ? "No tickets here." : "You have not raised any feedback yet. Tap “New ticket” to tell the admins something privately."}</Text>
+        <Text style={s.note}>{admin ? "No tickets here." : "You have not raised any grievances yet. Tap “New ticket” to tell the admins something privately."}</Text>
       ) : null}
 
       {(rows || []).map((t) => (
